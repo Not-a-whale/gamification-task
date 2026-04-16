@@ -1,0 +1,43 @@
+### Health check
+GET http://localhost:3000/health
+
+### Leaderboard - first page (top 100, ranked)
+GET http://localhost:3000/leaderboard
+
+### Leaderboard - smaller page for testing pagination
+GET http://localhost:3000/leaderboard?limit=10
+
+### Leaderboard - second page (paste next_cursor from previous response)
+GET http://localhost:3000/leaderboard?limit=10&cursor=REPLACE_WITH_CURSOR
+
+### Get rank of a specific user (use a real id from your seed data)
+GET http://localhost:3000/users/5869/rank
+
+### Get rank of a non-existent user (404)
+GET http://localhost:3000/users/9999999/rank
+
+### Submit a new score
+POST http://localhost:3000/scores
+Content-Type: application/json
+
+{
+  "user_id": 5869,
+  "value": 500
+}
+
+### Submit a score for non-existent user (404)
+POST http://localhost:3000/scores
+Content-Type: application/json
+
+{
+  "user_id": 9999999,
+  "value": 100
+}
+
+### Submit invalid body (400)
+POST http://localhost:3000/scores
+Content-Type: application/json
+
+{
+  "user_id": "abc"
+}

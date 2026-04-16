@@ -1,0 +1,3 @@
+# ignoring the obvious 
+node_modules
+.env

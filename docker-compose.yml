@@ -1,0 +1,89 @@
+services:
+  mariadb:
+    image: mariadb:11.4
+    container_name: leaderboard-mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: root_pass
+      MARIADB_DATABASE: leaderboard
+      MARIADB_USER: leaderboard
+      MARIADB_PASSWORD: leaderboard_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test:
+        - CMD
+        - mariadb-admin
+        - ping
+        - -h
+        - localhost
+        - -u
+        - root
+        - -proot_pass
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  app:
+    image: node:22-alpine
+    container_name: leaderboard-app
+    working_dir: /app
+    command: sh -c "npm install --silent && npm run dev"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      HOST: 0.0.0.0
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_USER: leaderboard
+      DB_PASSWORD: leaderboard_pass
+      DB_NAME: leaderboard
+      DB_CONNECTION_LIMIT: 10
+      SEED_USERS: 100000
+      SEED_SCORES: 500000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./src:/app/src
+      - ./package.json:/app/package.json
+      - ./package-lock.json:/app/package-lock.json
+      - ./tsconfig.json:/app/tsconfig.json
+      - app_node_modules:/app/node_modules
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  seed:
+    image: node:22-alpine
+    container_name: leaderboard-seed
+    working_dir: /app
+    command: sh -c "npm install --silent && npm run seed"
+    profiles: ["seed"]
+    environment:
+      NODE_ENV: development
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_USER: leaderboard
+      DB_PASSWORD: leaderboard_pass
+      DB_NAME: leaderboard
+      DB_CONNECTION_LIMIT: 5
+      SEED_USERS: 100000
+      SEED_SCORES: 500000
+    volumes:
+      - ./src:/app/src
+      - ./package.json:/app/package.json
+      - ./package-lock.json:/app/package-lock.json
+      - ./tsconfig.json:/app/tsconfig.json
+      - app_node_modules:/app/node_modules
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  mariadb_data:
+  app_node_modules:
